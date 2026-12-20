@@ -175,8 +175,38 @@ func (m Model) helpView() string {
 	))
 }
 
+// packPickerView lists packs under samples/ for the user to choose from.
+func (m Model) packPickerView() string {
+	titleStyle := lipgloss.NewStyle().Foreground(ColorYellow).Bold(true)
+	selectedStyle := lipgloss.NewStyle().Foreground(ColorGreen).Bold(true)
+	normalStyle := lipgloss.NewStyle().Foreground(ColorWhite)
+	lines := []string{"", titleStyle.Render("Choose a sample pack:"), ""}
+	for i, p := range m.packs {
+		prefix := "  "
+		if i == m.packCursor {
+			prefix = "▶ "
+		}
+		line := fmt.Sprintf("%s%s  (%d folders, %d samples)", prefix, p.Name, p.Folders, p.Samples)
+		if i == m.packCursor {
+			lines = append(lines, selectedStyle.Render(line))
+		} else {
+			lines = append(lines, normalStyle.Render(line))
+		}
+	}
+	lines = append(lines, "", HelpStyle.Render("↑↓ / j k to select  Enter to load  q to quit"))
+	return AppStyle.Render(lipgloss.JoinVertical(lipgloss.Center, lines...))
+}
+
 // loadingView renders a progress bar while samples are loaded in the background.
 func (m Model) loadingView() string {
+	if !m.packScanned && m.selectedPack == "" {
+		return AppStyle.Render(lipgloss.JoinVertical(
+			lipgloss.Center, "", lipgloss.NewStyle().Foreground(ColorYellow).Bold(true).Render("Scanning samples..."),
+		))
+	}
+	if !m.audioReady && len(m.packs) > 1 && m.selectedPack == "" {
+		return m.packPickerView()
+	}
 	if m.loadErr != nil {
 		return AppStyle.Render(lipgloss.JoinVertical(
 			lipgloss.Center,

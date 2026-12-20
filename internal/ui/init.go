@@ -16,7 +16,11 @@ func (m Model) Init() tea.Cmd {
 		cmds = append(cmds, m.startGridCmd())
 	}
 	if !m.audioReady && m.samplesRoot != "" {
-		cmds = append(cmds, m.startLibraryLoad())
+		if m.selectedPack != "" {
+			cmds = append(cmds, m.startLibraryLoad())
+		} else {
+			cmds = append(cmds, m.scanPacks())
+		}
 	}
 	return tea.Batch(cmds...)
 }
@@ -34,15 +38,31 @@ func (m Model) startGridCmd() tea.Cmd {
 	}
 }
 
+// scanPacks returns a command that lists packs under samplesRoot (counts
+// only, no decoding) and reports them via PackListMsg.
+func (m Model) scanPacks() tea.Cmd {
+	return func() tea.Msg {
+		packs, err := audio.ScanPacks(m.samplesRoot)
+		return PackListMsg{Packs: packs, Err: err}
+	}
+}
+
 // startLibraryLoad returns a command that loads samples in the background,
 // sending progress messages via libSender and a final LibraryLoadedMsg or
 // LibraryLoadErrorMsg when done.
 func (m *Model) startLibraryLoad() tea.Cmd {
 	return func() tea.Msg {
 		go func() {
-			lib, err := audio.NewLibraryWithProgress(m.samplesRoot, m.sampleRate, func(p audio.LoadProgress) {
+			var lib *audio.Library
+			var err error
+			progress := func(p audio.LoadProgress) {
 				m.libSender(LibraryLoadProgressMsg(p))
-			})
+			}
+			if m.selectedPack != "" {
+				lib, err = audio.NewLibraryForPackWithProgress(m.samplesRoot, m.selectedPack, m.sampleRate, progress)
+			} else {
+				lib, err = audio.NewLibraryWithProgress(m.samplesRoot, m.sampleRate, progress)
+			}
 			if err != nil {
 				m.libSender(LibraryLoadErrorMsg{Err: err})
 				return

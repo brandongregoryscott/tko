@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"fmt"
+
 	"github.com/brandongregoryscott/tko/internal/engine"
 	"github.com/brandongregoryscott/tko/internal/grid"
 	"github.com/brandongregoryscott/tko/internal/persistence"
@@ -28,6 +30,23 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.statusMsg = string(msg)
 		return m, nil
 
+	case PackListMsg:
+		m.packScanned = true
+		if msg.Err != nil {
+			m.loadErr = msg.Err
+			return m, tea.Quit
+		}
+		m.packs = msg.Packs
+		if len(m.packs) == 0 {
+			m.loadErr = fmt.Errorf("no sample packs found under %s", m.samplesRoot)
+			return m, tea.Quit
+		}
+		if len(m.packs) == 1 {
+			m.selectedPack = m.packs[0].Name
+			return m, m.startLibraryLoad()
+		}
+		return m, nil // show picker
+
 	case LibraryLoadProgressMsg:
 		m.loadTotal = msg.Total
 		m.loadDone = msg.Loaded
@@ -39,8 +58,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.player = msg.Player
 		m.audioReady = true
 		m.loadCurrent = ""
-		banks := m.audioLib.Banks()
-		if len(banks) > 0 {
+		if m.selectedPack != "" {
+			m.bank = m.selectedPack
+		} else if banks := m.audioLib.Banks(); len(banks) > 0 {
 			m.bank = banks[0]
 		}
 		// Auto-assign first sample from each folder.

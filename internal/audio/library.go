@@ -36,14 +36,81 @@ type loadJob struct {
 	idx                      int
 }
 
+// Pack describes one top-level directory under the samples root, without
+// decoding any WAVs. Folders/Samples are counts of subdirectories and .wav
+// files, so scanning packs is cheap even for large libraries.
+type Pack struct {
+	Name    string
+	Folders int
+	Samples int
+}
+
+// ScanPacks lists the packs (top-level directories) under root, sorted by
+// name. Directories with no WAV files are omitted.
+func ScanPacks(root string) ([]Pack, error) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return nil, fmt.Errorf("read samples dir %s: %w", root, err)
+	}
+	var packs []Pack
+	for _, entry := range entries {
+		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		pack := Pack{Name: entry.Name()}
+		folders, err := os.ReadDir(filepath.Join(root, entry.Name()))
+		if err != nil {
+			continue
+		}
+		for _, folder := range folders {
+			if !folder.IsDir() || strings.HasPrefix(folder.Name(), ".") {
+				continue
+			}
+			files, err := os.ReadDir(filepath.Join(root, entry.Name(), folder.Name()))
+			if err != nil {
+				continue
+			}
+			count := 0
+			for _, f := range files {
+				if !f.IsDir() && strings.HasSuffix(strings.ToLower(f.Name()), ".wav") {
+					count++
+				}
+			}
+			if count > 0 {
+				pack.Folders++
+				pack.Samples += count
+			}
+		}
+		if pack.Samples > 0 {
+			packs = append(packs, pack)
+		}
+	}
+	sort.Slice(packs, func(i, j int) bool { return packs[i].Name < packs[j].Name })
+	return packs, nil
+}
+
 // NewLibrary scans root for banks (subdirs), each containing folders of WAV files,
 // and loads all samples in parallel.
 func NewLibrary(root string, targetSR beep.SampleRate) (*Library, error) {
 	return NewLibraryWithProgress(root, targetSR, nil)
 }
 
+// NewLibraryForPack loads only the named pack (top-level directory) under root.
+func NewLibraryForPack(root, pack string, targetSR beep.SampleRate) (*Library, error) {
+	return NewLibraryForPackWithProgress(root, pack, targetSR, nil)
+}
+
+// NewLibraryForPackWithProgress loads only the named pack, reporting progress.
+func NewLibraryForPackWithProgress(root, pack string, targetSR beep.SampleRate, progress LoadProgressFunc) (*Library, error) {
+	return newLibraryWithProgress(root, pack, targetSR, progress)
+}
+
 // NewLibraryWithProgress loads samples in parallel and calls progress for each file.
 func NewLibraryWithProgress(root string, targetSR beep.SampleRate, progress LoadProgressFunc) (*Library, error) {
+	return newLibraryWithProgress(root, "", targetSR, progress)
+}
+
+func newLibraryWithProgress(root, pack string, targetSR beep.SampleRate, progress LoadProgressFunc) (*Library, error) {
 	lib := &Library{
 		buffers:    make(map[string]map[string][]*beep.Buffer),
 		names:      make(map[string]map[string][]string),
@@ -61,6 +128,9 @@ func NewLibraryWithProgress(root string, targetSR beep.SampleRate, progress Load
 
 	for _, bankEntry := range bankEntries {
 		if !bankEntry.IsDir() || strings.HasPrefix(bankEntry.Name(), ".") {
+			continue
+		}
+		if pack != "" && bankEntry.Name() != pack {
 			continue
 		}
 		bank := bankEntry.Name()

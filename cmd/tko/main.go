@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"time"
@@ -17,6 +18,10 @@ import (
 var version = "dev"
 
 func main() {
+	samplesRoot := flag.String("samples", "samples", "directory containing sample packs")
+	pack := flag.String("pack", "", "sample pack to load on startup (default: pick from a list)")
+	flag.Parse()
+
 	// Initialize audio.
 	sampleRate := beep.SampleRate(44100)
 	if err := speaker.Init(sampleRate, sampleRate.N(time.Second/10)); err != nil {
@@ -29,7 +34,8 @@ func main() {
 
 	// Create model without library — samples load asynchronously with a progress bar.
 	// Auto-assignment and last-project loading happen when the library is ready.
-	m := ui.New(seq, nil, nil, "samples", sampleRate)
+	m := ui.New(seq, nil, nil, *samplesRoot, sampleRate)
+	m.SetPack(*pack)
 
 	// Grid and sender must be attached before NewProgram because NewProgram
 	// copies the model by value — modifications after NewProgram are invisible.

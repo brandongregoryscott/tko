@@ -16,6 +16,8 @@ Or download a pre-built binary from the [releases page](https://github.com/brand
 tko
 ```
 
+On startup, if `samples/` contains more than one pack (top-level directory), tko shows a picker listing each pack with its folder/sample counts — scanning counts only, without decoding any WAVs — and loads only the pack you select. With a single pack it loads directly. Skip the picker with `tko -pack boombap` (or `-samples <dir>` to use a different root).
+
 Place WAV samples in subdirectories under `samples/`:
 
 ```
