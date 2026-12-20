@@ -276,6 +276,76 @@ var breakcorePercFill16 = fillProbs{
 	minDensity: 0.40, maxDensity: 0.75,
 }
 
+// ---- downtempo fill tables ----
+// Fills stay gentle: no snare rush, no tom run. The kick drops out, hats
+// thin to quarter notes, and percussion adds a little lift at the end.
+
+// downtempoKickFill16 — kicks thin out, leaving space.
+var downtempoKickFill16 = fillProbs{
+	steps: [16]float64{
+		0.70, 0.02, 0.02, 0.02,
+		0.05, 0.02, 0.02, 0.02,
+		0.10, 0.02, 0.15, 0.02,
+		0.02, 0.02, 0.10, 0.02,
+	},
+	minDensity: 0.05, maxDensity: 0.20,
+}
+
+// downtempoSnareFill16 — backbeat only, no roll.
+var downtempoSnareFill16 = fillProbs{
+	steps: [16]float64{
+		0.02, 0.02, 0.02, 0.02,
+		0.90, 0.02, 0.02, 0.02,
+		0.02, 0.02, 0.02, 0.02,
+		0.90, 0.02, 0.02, 0.02,
+	},
+	minDensity: 0.10, maxDensity: 0.20,
+}
+
+// downtempoClosedHatFill16 — quarter-note hats, thinning toward the end.
+var downtempoClosedHatFill16 = fillProbs{
+	steps: [16]float64{
+		0.50, 0.02, 0.08, 0.02,
+		0.50, 0.02, 0.08, 0.02,
+		0.45, 0.02, 0.08, 0.02,
+		0.40, 0.02, 0.08, 0.02,
+	},
+	minDensity: 0.15, maxDensity: 0.30,
+}
+
+// downtempoOpenHatFill16 — a single splash at the very end.
+var downtempoOpenHatFill16 = fillProbs{
+	steps: [16]float64{
+		0.02, 0.02, 0.02, 0.02,
+		0.02, 0.02, 0.02, 0.02,
+		0.02, 0.02, 0.02, 0.02,
+		0.02, 0.02, 0.02, 0.35,
+	},
+	minDensity: 0.02, maxDensity: 0.10,
+}
+
+// downtempoTomFill16 — sparse, low tom accents only.
+var downtempoTomFill16 = fillProbs{
+	steps: [16]float64{
+		0.02, 0.02, 0.02, 0.02,
+		0.02, 0.02, 0.02, 0.02,
+		0.05, 0.02, 0.10, 0.02,
+		0.10, 0.02, 0.15, 0.02,
+	},
+	minDensity: 0.02, maxDensity: 0.15,
+}
+
+// downtempoPercFill16 — gentle lift, no build.
+var downtempoPercFill16 = fillProbs{
+	steps: [16]float64{
+		0.05, 0.12, 0.05, 0.12,
+		0.05, 0.12, 0.05, 0.12,
+		0.05, 0.12, 0.05, 0.12,
+		0.05, 0.15, 0.05, 0.15,
+	},
+	minDensity: 0.08, maxDensity: 0.20,
+}
+
 // ---- fill profile lookup ----
 
 var hipHopFillProfile = fillProfile{
@@ -302,6 +372,18 @@ var boomBapFillProfile = fillProfile{
 	},
 }
 
+var downtempoFillProfile = fillProfile{
+	name: "Downtempo",
+	probs: map[DrumRole]*fillProbs{
+		RoleKick:       &downtempoKickFill16,
+		RoleSnare:      &downtempoSnareFill16,
+		RoleClosedHat:  &downtempoClosedHatFill16,
+		RoleOpenHat:    &downtempoOpenHatFill16,
+		RoleTom:        &downtempoTomFill16,
+		RolePercussion: &downtempoPercFill16,
+	},
+}
+
 var breakcoreFillProfile = fillProfile{
 	name: "Breakcore",
 	probs: map[DrumRole]*fillProbs{
@@ -322,6 +404,8 @@ func getFillProfile(g Genre) *fillProfile {
 		return &boomBapFillProfile
 	case GenreBreakcore:
 		return &breakcoreFillProfile
+	case GenreDowntempo:
+		return &downtempoFillProfile
 	default:
 		return &hipHopFillProfile
 	}

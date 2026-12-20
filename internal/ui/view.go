@@ -165,11 +165,21 @@ func (m Model) helpView() string {
 		sections = append(sections, lipgloss.JoinVertical(lipgloss.Left, lines...))
 	}
 
+	presetTitle := lipgloss.NewStyle().Foreground(ColorYellow).Bold(true).Render("Genre Presets (recommended)")
+	var presetLines []string
+	for _, genre := range engine.Genres() {
+		preset := engine.PresetFor(genre)
+		presetLines = append(presetLines, descStyle.Render(fmt.Sprintf("%-10s %d BPM · %d steps", genre, int(preset.BPM), preset.NumSteps)))
+	}
+
 	return AppStyle.Render(lipgloss.JoinVertical(
 		lipgloss.Left,
 		title,
 		"",
 		lipgloss.JoinVertical(lipgloss.Left, sections...),
+		"",
+		presetTitle,
+		lipgloss.JoinVertical(lipgloss.Left, presetLines...),
 		"",
 		HelpStyle.Render(fmt.Sprintf("Press %s to close help, %s to quit", m.keys.HelpToggle.Help().Key, m.keys.Quit.Help().Key)),
 	))

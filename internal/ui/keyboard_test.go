@@ -69,6 +69,22 @@ func TestHelpShowsSampleCycleKeys(t *testing.T) {
 	}
 }
 
+func TestHelpShowsGenrePresets(t *testing.T) {
+	m := testModel()
+	help := m.helpView()
+	for _, want := range []string{
+		"Genre Presets",
+		"HipHop", "90 BPM", "16 steps",
+		"BoomBap", "85 BPM",
+		"Breakcore", "160 BPM", "32 steps",
+		"Downtempo", "78 BPM",
+	} {
+		if !strings.Contains(help, want) {
+			t.Errorf("help does not show genre preset %q", want)
+		}
+	}
+}
+
 func TestOldSampleAliasesDoNothing(t *testing.T) {
 	for _, input := range []string{"/", "U"} {
 		m := testModel()
