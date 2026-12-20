@@ -31,7 +31,57 @@ const (
 	GenreHipHop Genre = iota
 	GenreBoomBap
 	GenreBreakcore
+	GenreDowntempo
 )
+
+// genres lists every genre in cycle order.
+var genres = []Genre{GenreHipHop, GenreBoomBap, GenreBreakcore, GenreDowntempo}
+
+// NextGenre returns the genre after g in cycle order, wrapping around.
+// An unrecognized genre cycles back to the first.
+func NextGenre(g Genre) Genre {
+	for i, genre := range genres {
+		if genre == g {
+			return genres[(i+1)%len(genres)]
+		}
+	}
+	return genres[0]
+}
+
+// GenrePreset holds the recommended tempo and pattern length for a genre.
+// NumSteps matches the width of the genre's probability seeds: 16-step
+// genres repeat the same bar, while 32-step genres vary across two bars.
+type GenrePreset struct {
+	BPM      float64
+	NumSteps int
+}
+
+// presetFor returns the recommended preset for g, falling back to hip-hop's
+// for unrecognized genres.
+func presetFor(g Genre) GenrePreset {
+	switch g {
+	case GenreHipHop:
+		return GenrePreset{BPM: 90, NumSteps: 16}
+	case GenreBoomBap:
+		return GenrePreset{BPM: 85, NumSteps: 16}
+	case GenreBreakcore:
+		return GenrePreset{BPM: 160, NumSteps: 32}
+	case GenreDowntempo:
+		return GenrePreset{BPM: 78, NumSteps: 32}
+	default:
+		return GenrePreset{BPM: 90, NumSteps: 16}
+	}
+}
+
+// PresetFor returns the recommended preset for g.
+func PresetFor(g Genre) GenrePreset { return presetFor(g) }
+
+// Genres returns every genre in cycle order.
+func Genres() []Genre {
+	out := make([]Genre, len(genres))
+	copy(out, genres)
+	return out
+}
 
 // String returns a human-readable genre name.
 func (g Genre) String() string {
@@ -42,6 +92,8 @@ func (g Genre) String() string {
 		return "BoomBap"
 	case GenreBreakcore:
 		return "Breakcore"
+	case GenreDowntempo:
+		return "Downtempo"
 	default:
 		return "Unknown"
 	}
@@ -279,6 +331,80 @@ var breakcorePerc32 = [32]float64{
 	0.15, 0.60, 0.30, 0.45,
 }
 
+// downtempoKicks32 — sparse, downbeat-led kicks; the second bar thins out
+// further so the groove breathes. No step-7 syncopation: hits land on or
+// just after beats, like a slow four-on-the-floor / half-time feel.
+var downtempoKicks32 = [32]float64{
+	// Bar 1
+	1.00, 0.02, 0.02, 0.02,
+	0.05, 0.02, 0.02, 0.02,
+	0.15, 0.02, 0.25, 0.02,
+	0.05, 0.02, 0.20, 0.02,
+	// Bar 2
+	0.85, 0.02, 0.02, 0.02,
+	0.02, 0.02, 0.02, 0.02,
+	0.10, 0.02, 0.15, 0.02,
+	0.02, 0.02, 0.10, 0.02,
+}
+
+// downtempoSnares32 — soft backbeat on steps 4 and 12, but the second bar
+// often drops the first backbeat for a half-time feel.
+var downtempoSnares32 = [32]float64{
+	// Bar 1
+	0.02, 0.02, 0.02, 0.02,
+	0.95, 0.02, 0.02, 0.02,
+	0.02, 0.02, 0.02, 0.02,
+	0.95, 0.02, 0.02, 0.02,
+	// Bar 2
+	0.02, 0.02, 0.02, 0.02,
+	0.45, 0.02, 0.02, 0.02,
+	0.02, 0.02, 0.02, 0.02,
+	0.95, 0.02, 0.02, 0.02,
+}
+
+// downtempoClosedHats32 — quarter-note hats only, no eighth-note drive;
+// occasional off-beat ghost notes.
+var downtempoClosedHats32 = [32]float64{
+	// Bar 1
+	0.55, 0.02, 0.10, 0.02,
+	0.55, 0.02, 0.10, 0.02,
+	0.55, 0.02, 0.10, 0.02,
+	0.55, 0.02, 0.10, 0.02,
+	// Bar 2
+	0.50, 0.02, 0.08, 0.02,
+	0.50, 0.02, 0.08, 0.02,
+	0.50, 0.02, 0.08, 0.02,
+	0.50, 0.02, 0.08, 0.02,
+}
+
+// downtempoOpenHats32 — rare splashes, mostly at bar ends.
+var downtempoOpenHats32 = [32]float64{
+	// Bar 1
+	0.02, 0.02, 0.02, 0.02,
+	0.02, 0.02, 0.02, 0.02,
+	0.02, 0.02, 0.02, 0.02,
+	0.02, 0.02, 0.02, 0.30,
+	// Bar 2
+	0.02, 0.02, 0.02, 0.02,
+	0.02, 0.02, 0.02, 0.02,
+	0.02, 0.02, 0.02, 0.02,
+	0.02, 0.02, 0.02, 0.30,
+}
+
+// downtempoPerc32 — sparse off-beat shakers, quieter than boom-bap.
+var downtempoPerc32 = [32]float64{
+	// Bar 1
+	0.05, 0.15, 0.05, 0.15,
+	0.05, 0.15, 0.05, 0.15,
+	0.05, 0.15, 0.05, 0.15,
+	0.05, 0.15, 0.05, 0.15,
+	// Bar 2
+	0.05, 0.12, 0.05, 0.12,
+	0.05, 0.12, 0.05, 0.12,
+	0.05, 0.12, 0.05, 0.12,
+	0.05, 0.12, 0.05, 0.12,
+}
+
 // ---- profile lookup ----
 
 func getProfile(g Genre) *genreProfile {
@@ -289,6 +415,8 @@ func getProfile(g Genre) *genreProfile {
 		return &boomBapProfile
 	case GenreBreakcore:
 		return &breakcoreProfile
+	case GenreDowntempo:
+		return &downtempoProfile
 	default:
 		return &hipHopProfile
 	}
@@ -313,6 +441,17 @@ var boomBapProfile = genreProfile{
 		RoleClosedHat:  {steps: expand16(boomBapClosedHats16), minDensity: 0.28, maxDensity: 0.42},
 		RoleOpenHat:    {steps: expand16(boomBapOpenHats16), minDensity: 0.05, maxDensity: 0.18},
 		RolePercussion: {steps: expand16(boomBapPerc16), minDensity: 0.10, maxDensity: 0.25},
+	},
+}
+
+var downtempoProfile = genreProfile{
+	name: "Downtempo",
+	probs: map[DrumRole]*roleProbs{
+		RoleKick:       {steps: expand32(downtempoKicks32), minDensity: 0.06, maxDensity: 0.16},
+		RoleSnare:      {steps: expand32(downtempoSnares32), minDensity: 0.08, maxDensity: 0.16},
+		RoleClosedHat:  {steps: expand32(downtempoClosedHats32), minDensity: 0.18, maxDensity: 0.32},
+		RoleOpenHat:    {steps: expand32(downtempoOpenHats32), minDensity: 0.02, maxDensity: 0.10},
+		RolePercussion: {steps: expand32(downtempoPerc32), minDensity: 0.06, maxDensity: 0.18},
 	},
 }
 

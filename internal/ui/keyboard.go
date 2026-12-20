@@ -105,7 +105,7 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.refreshGrid()
 
 	case key.Matches(msg, m.keys.CycleGenre):
-		m.currentGenre = (m.currentGenre + 1) % 3
+		m.currentGenre = engine.NextGenre(m.currentGenre)
 		m.statusMsg = "Genre: " + m.currentGenre.String()
 		return m, nil
 
