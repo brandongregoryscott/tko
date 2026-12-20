@@ -78,6 +78,13 @@ type Model struct {
 	loadDone    int
 	loadCurrent string
 	loadErr     error
+
+	// Pack picker: shown on startup when no pack was preselected and more
+	// than one pack exists under samplesRoot. Only the chosen pack is loaded.
+	packs        []audio.Pack
+	packCursor   int
+	packScanned  bool
+	selectedPack string // preselected via -pack; "" means ask on startup
 }
 
 // New creates a new UI model.
@@ -113,6 +120,12 @@ func New(seq *engine.Sequencer, lib *audio.Library, player *audio.Player, sample
 		sampleRate:   sampleRate,
 	}
 	return m
+}
+
+// SetPack preselects a pack to load on startup, skipping the picker.
+// Unknown names surface as a load error instead of loading everything.
+func (m *Model) SetPack(pack string) {
+	m.selectedPack = pack
 }
 
 // SetSender sets the callback used by async loading to pump messages into the TUI.
@@ -166,4 +179,10 @@ type LibraryLoadedMsg struct {
 // LibraryLoadErrorMsg signals a fatal error during sample loading.
 type LibraryLoadErrorMsg struct {
 	Err error
+}
+
+// PackListMsg carries the result of scanning samplesRoot for packs.
+type PackListMsg struct {
+	Packs []audio.Pack
+	Err   error
 }

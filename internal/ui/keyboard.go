@@ -11,6 +11,26 @@ import (
 )
 
 func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	// Pack picker: choose which pack under samples/ to load.
+	if !m.audioReady && m.packScanned && len(m.packs) > 1 && m.selectedPack == "" {
+		switch msg.String() {
+		case "up", "k":
+			if m.packCursor > 0 {
+				m.packCursor--
+			}
+		case "down", "j":
+			if m.packCursor < len(m.packs)-1 {
+				m.packCursor++
+			}
+		case "enter":
+			m.selectedPack = m.packs[m.packCursor].Name
+			return m, m.startLibraryLoad()
+		case "q", "ctrl+c":
+			return m, tea.Quit
+		}
+		return m, nil
+	}
+
 	// File dialog mode — only Enter, Esc, and text input keys work.
 	if m.focus == FocusSaveFile {
 		return m.handleDialogKey(msg, true)
